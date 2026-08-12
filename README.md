@@ -37,13 +37,14 @@ Recovery Navigator gives patients a simple way to log their daily recovery and r
 ## Screenshots
 
 ### Home Screen
-*(insert screenshot here)*
+![Home Screen](screenshots/HomeScreen1.jpeg)
+![Home Screen (scrolled)](screenshots/HomeScreen2.jpeg)
 
 ### Detail Screen
-*(insert screenshot here)*
+![Detail Screen](screenshots/DetailsScreen.jpeg)
 
 ### Settings Screen
-*(insert screenshot here)*
+![Settings Screen](screenshots/SettingsScreen.jpeg)
 
 ## Project Structure
 ```
