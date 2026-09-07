@@ -1,15 +1,46 @@
-import React, { useState } from "react";
-import { View, Text, TextInput, StyleSheet } from "react-native";
+import React, { useState, useEffect } from "react";
+import { View, Text, TextInput, StyleSheet, ActivityIndicator } from "react-native";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import colors from "../theme/colors";
 
 export default function SettingsScreen() {
   const [patientName, setPatientName] = useState("");
   const [surgeryType, setSurgeryType] = useState("");
   const [surgeryDate, setSurgeryDate] = useState("");
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    loadProfile();
+  }, []);
+
+  const loadProfile = async () => {
+    try {
+      const savedName = await AsyncStorage.getItem("patientName");
+      const savedType = await AsyncStorage.getItem("surgeryType");
+      const savedDate = await AsyncStorage.getItem("surgeryDate");
+
+      if (savedName !== null) setPatientName(savedName);
+      if (savedType !== null) setSurgeryType(savedType);
+      if (savedDate !== null) setSurgeryDate(savedDate);
+    } catch (err) {
+      console.log("Failed to load profile", err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleNameChange = async (text) => {
+    setPatientName(text);
+    await AsyncStorage.setItem("patientName", text);
+  };
+
+  const handleTypeChange = async (text) => {
+    setSurgeryType(text);
+    await AsyncStorage.setItem("surgeryType", text);
+  };
 
   const formatDateInput = (text) => {
     const digitsOnly = text.replace(/\D/g, "");
-
     let formatted = digitsOnly;
     if (digitsOnly.length > 4) {
       formatted = `${digitsOnly.slice(0, 4)}-${digitsOnly.slice(4)}`;
@@ -17,8 +48,13 @@ export default function SettingsScreen() {
     if (digitsOnly.length > 6) {
       formatted = `${digitsOnly.slice(0, 4)}-${digitsOnly.slice(4, 6)}-${digitsOnly.slice(6, 8)}`;
     }
-
     return formatted;
+  };
+
+  const handleDateChange = async (text) => {
+    const formatted = formatDateInput(text);
+    setSurgeryDate(formatted);
+    await AsyncStorage.setItem("surgeryDate", formatted);
   };
 
   const daysSinceSurgery = () => {
@@ -32,6 +68,14 @@ export default function SettingsScreen() {
 
   const dayCount = daysSinceSurgery();
 
+  if (loading) {
+    return (
+      <View style={[styles.container, styles.centered]}>
+        <ActivityIndicator size="large" color={colors.primary} />
+      </View>
+    );
+  }
+
   return (
     <View style={styles.container}>
       <Text style={styles.header}>Your Profile</Text>
@@ -42,7 +86,7 @@ export default function SettingsScreen() {
         placeholder="Enter your name"
         placeholderTextColor={colors.textSecondary}
         value={patientName}
-        onChangeText={setPatientName}
+        onChangeText={handleNameChange}
       />
 
       <Text style={styles.label}>Surgery Type</Text>
@@ -51,7 +95,7 @@ export default function SettingsScreen() {
         placeholder="e.g. Knee Replacement"
         placeholderTextColor={colors.textSecondary}
         value={surgeryType}
-        onChangeText={setSurgeryType}
+        onChangeText={handleTypeChange}
       />
 
       <Text style={styles.label}>Surgery Date</Text>
@@ -60,7 +104,7 @@ export default function SettingsScreen() {
         placeholder="YYYY-MM-DD"
         placeholderTextColor={colors.textSecondary}
         value={surgeryDate}
-        onChangeText={(text) => setSurgeryDate(formatDateInput(text))}
+        onChangeText={handleDateChange}
         keyboardType="numeric"
         maxLength={10}
       />
@@ -82,6 +126,7 @@ export default function SettingsScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, padding: 20, backgroundColor: colors.background },
+  centered: { justifyContent: "center", alignItems: "center" },
   header: {
     fontSize: 24,
     fontWeight: "bold",

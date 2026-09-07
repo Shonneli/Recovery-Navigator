@@ -1,10 +1,14 @@
-import React from "react";
-import { View, Text, StyleSheet } from "react-native";
+import React, { useState } from "react";
+import { View, Text, StyleSheet, TouchableOpacity, Alert, ActivityIndicator } from "react-native";
+import axios from "axios";
 import colors from "../theme/colors";
 import formatDate from "../utils/formatDate";
 
-export default function DetailScreen({ route }) {
+const API_URL = "https://6a9ac9089a7ec1b817d29232.mockapi.io/api/v1/entries";
+
+export default function DetailScreen({ route, navigation }) {
   const { entry } = route.params;
+  const [deleting, setDeleting] = useState(false);
 
   const getPainColor = (level) => {
     if (level >= 6) return colors.danger;
@@ -12,9 +16,33 @@ export default function DetailScreen({ route }) {
     return colors.success;
   };
 
+  const handleDelete = () => {
+    Alert.alert(
+      "Delete Entry",
+      "Are you sure you want to delete this recovery entry? This cannot be undone.",
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Delete",
+          style: "destructive",
+          onPress: async () => {
+            try {
+              setDeleting(true);
+              await axios.delete(`${API_URL}/${entry.id}`);
+              navigation.goBack();
+            } catch (err) {
+              Alert.alert("Error", "Unable to delete entry. Please try again.");
+              setDeleting(false);
+            }
+          },
+        },
+      ]
+    );
+  };
+
   return (
     <View style={styles.container}>
-        <Text style={styles.date}>{formatDate(entry.date)}</Text>
+      <Text style={styles.date}>{formatDate(entry.date)}</Text>
 
       <View style={styles.row}>
         <Text style={styles.label}>Pain Level</Text>
@@ -44,6 +72,25 @@ export default function DetailScreen({ route }) {
         <Text style={styles.notesLabel}>Notes</Text>
         <Text style={styles.notesText}>{entry.notes}</Text>
       </View>
+
+      <TouchableOpacity
+        style={styles.editButton}
+        onPress={() => navigation.navigate("EditEntry", { entry })}
+      >
+        <Text style={styles.editButtonText}>Edit Entry</Text>
+      </TouchableOpacity>
+
+      <TouchableOpacity
+        style={styles.deleteButton}
+        onPress={handleDelete}
+        disabled={deleting}
+      >
+        {deleting ? (
+          <ActivityIndicator color="#fff" />
+        ) : (
+          <Text style={styles.deleteButtonText}>Delete Entry</Text>
+        )}
+      </TouchableOpacity>
     </View>
   );
 }
@@ -83,4 +130,20 @@ const styles = StyleSheet.create({
     marginBottom: 6,
   },
   notesText: { fontSize: 15, color: colors.textPrimary, lineHeight: 22 },
+  editButton: {
+    backgroundColor: colors.primary,
+    borderRadius: 10,
+    padding: 15,
+    alignItems: "center",
+    marginTop: 24,
+  },
+  editButtonText: { color: "#fff", fontWeight: "bold", fontSize: 16 },
+  deleteButton: {
+    backgroundColor: colors.danger,
+    borderRadius: 10,
+    padding: 15,
+    alignItems: "center",
+    marginTop: 12,
+  },
+  deleteButtonText: { color: "#fff", fontWeight: "bold", fontSize: 16 },
 });
